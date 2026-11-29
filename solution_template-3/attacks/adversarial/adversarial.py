@@ -71,9 +71,9 @@ class AdversarialEmbedding(Attack):
 
         # TODO Initialize the loss function
         if self.loss_type == "l1":
-            self.loss_fn = ...
+            self.loss_fn = torch.nn.L1Loss()
         elif self.loss_type == "l2":
-            self.loss_fn = ...
+            self.loss_fn = torch.nn.MSELoss()
         else:
             raise ValueError("Unsupported loss type")
 

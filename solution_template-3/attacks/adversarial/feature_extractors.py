@@ -74,7 +74,9 @@ class ResNet18Embedding(torch.nn.Module):
         self.device = device
 
         # TODO Load pretrained ResNet18 model
-        original_model = ...
+        original_model = torchvision.models.resnet18(
+            weights=torchvision.models.ResNet18_Weights.DEFAULT
+        )
         
         # ImageNet normalization parameters
         # These are the mean and std values used during ImageNet training
@@ -84,7 +86,9 @@ class ResNet18Embedding(torch.nn.Module):
         if layer == "last":
             # TODO Extract everything except the final fully connected layer
             # This gives us features after global average pooling
-            self.features = ...
+            layers = list(original_model.children())
+            self.features = torch.nn.Sequential(*layers[:-1]) # Оставляем только 512 признаков ResNet
+
         else:
             raise ValueError("Invalid layer name")
 
@@ -104,4 +108,11 @@ class ResNet18Embedding(torch.nn.Module):
         """
         # Hint: Resize images to 224x224
         
-        raise NotImplementedError("You need to implement the forward method")
+        images = torch.nn.functional.interpolate(
+            images, size=(224, 224), mode='bilinear', align_corners=False
+        )
+        images = (images - self.mean) / self.std
+
+        features = self.features(images)
+
+        return features.flatten(1)

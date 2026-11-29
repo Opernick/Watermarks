@@ -18,7 +18,7 @@ class VAEAttack(Attack):
     
     def __init__(
         self,
-        n_avg_imgs: int = 2,
+        n_avg_imgs: int = 50,
         noise_level: float = 0.5,
         device: str = "cuda:0",
         cache_dir: str | None = None,
@@ -39,7 +39,6 @@ class VAEAttack(Attack):
         self.n_avg_imgs = n_avg_imgs
         self.noise_level = noise_level
         self.device = device
-		# TODO Load the pretrained VAE model
         self.vae = AutoencoderKL.from_pretrained(
 			vae_name,
 			cache_dir = cache_dir
@@ -47,7 +46,6 @@ class VAEAttack(Attack):
 
         self.vae.eval()
         self.vae.requires_grad_(False)
-        # TODO Preprocessing transform: normalize images to [-1, 1] range (expected by VAE), with params: [0.5], [0.5]
         self.normalize = transforms.Normalize(
             mean = [0.5],
             std = [0.5]
@@ -65,8 +63,6 @@ class VAEAttack(Attack):
         Returns:
             Noisy embeddings with the same shape as input
             
-        TODO: Implement this method to add Gaussian noise to the embeddings.
-        - Scale the noise by self.noise_level
 
         """
         noise = torch.randn_like(embeddings)
@@ -84,7 +80,6 @@ class VAEAttack(Attack):
         Returns:
             Attacked image tensor with same shape as input, values in range [0, 1]
             
-        TODO: Implement the main attack logic
         """
         if img.ndim == 3:
             img = img.unsqueeze(0)
