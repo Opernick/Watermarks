@@ -91,7 +91,21 @@ class AdversarialEmbedding(Attack):
         TODO: Implement the PGD attack
         """
         
-        raise NotImplementedError("You need to implement the pgd method")
+        original = images.detach()
+        with torch.no_grad():
+            original_features = self.model(original)
+
+        delta = torch.empty_like(original).uniform_(-self.eps, self.eps)
+        changed = (original + delta).clamp(0, 1)
+
+        changed = changed.detach().requires_grad_(True)
+        loss = self.loss_fn(self.model(changed), original_features)
+        grad = torch.autograd.grad(loss, changed)[0]
+
+        with torch.no_grad():
+            changed = changed + self.alpha * grad.sign()
+            delta = (changed - original).clamp(-self.eps, self.eps)
+            changed = (original + delta).clamp(0, 1)
 
     def forward(self, img: torch.Tensor) -> torch.Tensor:
         """
