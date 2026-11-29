@@ -24,16 +24,17 @@ class ClipEmbedding(torch.nn.Module):
         super().__init__()
         self.device = device
         
-        # TODO Load pretrained CLIP model and processor (use clip-vit-base-patch32 model)
-        self.model = ...
-        self.processor = ...
+        self.model = CLIPModel.from_pretrained("openai/clip-vit-base-patch32")
         
         # CLIP-specific normalization parameters
         # These are the mean and std values used during CLIP training
         openai_clip_mean = [0.48145466, 0.4578275, 0.40821073]
         openai_clip_std = [0.26862954, 0.26130258, 0.27577711]
+
+        self.register_buffer("mean", torch.tensor(openai_clip_mean).view(1, 3, 1, 1))
+        self.register_buffer("std", torch.tensor(openai_clip_std).view(1, 3, 1, 1))
         
-        # TODO Create preprocessing transform
+        
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         """
@@ -48,7 +49,17 @@ class ClipEmbedding(torch.nn.Module):
         TODO: Implement the forward pass
         """
         
-        raise NotImplementedError("You need to implement the forward method")
+        pixels = torchvision.transforms.functional.resize(
+            x,
+            224,
+            interpolation=torchvision.transforms.InterpolationMode.BICUBIC,
+            antialias=True,
+        )
+        pixels = torchvision.transforms.functional.center_crop(pixels, [224, 224])
+        pixels = (pixels - self.mean) / self.std
+
+        pooled = self.model.vision_model(pixel_values=pixels).pooler_output
+        return self.model.visual_projection(pooled)
 
 
 class ResNet18Embedding(torch.nn.Module):

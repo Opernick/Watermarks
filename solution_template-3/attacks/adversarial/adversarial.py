@@ -92,20 +92,31 @@ class AdversarialEmbedding(Attack):
         """
         
         original = images.detach()
+
         with torch.no_grad():
             original_features = self.model(original)
 
-        delta = torch.empty_like(original).uniform_(-self.eps, self.eps)
+        if self.random_start:
+            delta = torch.empty_like(original).uniform_(-self.eps, self.eps)
+        elif init_delta is not None:
+            delta = init_delta.detach().to(original)
+        else:
+            delta = torch.zeros_like(original)
+
+        delta = delta.clamp(-self.eps, self.eps)
         changed = (original + delta).clamp(0, 1)
 
-        changed = changed.detach().requires_grad_(True)
-        loss = self.loss_fn(self.model(changed), original_features)
-        grad = torch.autograd.grad(loss, changed)[0]
+        for _ in range(self.steps):
+            changed = changed.detach().requires_grad_(True)
+            loss = self.loss_fn(self.model(changed), original_features)
+            grad = torch.autograd.grad(loss, changed)[0]
 
-        with torch.no_grad():
-            changed = changed + self.alpha * grad.sign()
-            delta = (changed - original).clamp(-self.eps, self.eps)
-            changed = (original + delta).clamp(0, 1)
+            with torch.no_grad():
+                changed = changed + self.alpha * grad.sign()
+                delta = (changed - original).clamp(-self.eps, self.eps)
+                changed = (original + delta).clamp(0, 1)
+
+        return changed
 
     def forward(self, img: torch.Tensor) -> torch.Tensor:
         """
